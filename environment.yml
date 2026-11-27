@@ -1,0 +1,13 @@
+name: kcwi_butler
+
+channels:
+  - conda-forge
+
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - lsst-daf-butler==30.2026.4800
+      - lsst-pipe-base==30.2026.4800
+      - lsst-ctrl-mpexec==30.2026.4800
+
