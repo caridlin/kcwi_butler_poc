@@ -1,5 +1,6 @@
 # Local data repositories
 butler_repo/
+butler_repo_kcwi/
 data/
 
 # Jupyter
@@ -11,3 +12,8 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# Python packaging
+*.egg-info/
+build/
+dist/

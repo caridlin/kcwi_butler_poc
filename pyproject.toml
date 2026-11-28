@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kcwi-butler"
+version = "0.1.0"
+description = "KCWI Data Butler and PipelineTask proof of concept"
+readme = "README.md"
+requires-python = ">=3.12"
+
+dependencies = [
+    "astropy",
+    "numpy",
+    "lsst-daf-butler",
+    "lsst-pipe-base",
+    "lsst-ctrl-mpexec",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
