@@ -29,7 +29,7 @@ Cosmic Web Imager (SCWI).
 
 ### Pipeline Execution
 
-- [x] Overscan subtraction and trimming
+- [x] Overscan subtraction and trimming (two-amplifier configurations)
 - [x] PipelineTask connections and configuration
 - [x] Diagnostic figure generation
 - [x] Declarative pipeline definition
@@ -48,62 +48,69 @@ Cosmic Web Imager (SCWI).
 The Butler repository separates metadata management (Registry)
 from physical data storage (Datastore).
 
-A custom dimension model represents KCWI observations, including
-independent blue and red exposures and detector-specific readout
-configurations (`ccdcfg`).
-
 ```mermaid
 flowchart TD
     A[Raw KCWI FITS files] --> B[Metadata translation and ingestion]
 
-    B --> C
+    B --> R
     B --> D
 
-    subgraph Butler Repository
-        subgraph C[Registry]
-            I[Dimension records]
-            J[Dataset references]
-            K[Collections]
-        end
+    subgraph Repository[Butler Repository]
+        R["Registry<br/>Dimensions, datasets, collections"]
+        D["Datastore<br/>Raw data, processed data, diagnostics"]
 
-        subgraph D[Datastore]
-            L[Raw FITS files]
-            M[Processed FITS files]
-            N[Diagnostic figures]
-            O[Configuration and execution records]
-        end
-
-        J -. Dataset location .-> D
+        R -. Dataset references .-> D
     end
+
+    style R fill:#DFEAF6,stroke:#8CAACB,color:#305C87
+    style D fill:#DFEEE5,stroke:#84B19E,color:#28634F
 ```
 
 ### KCWI Dimension Model
 
 The custom dimension universe extends Rubin's default data model
-with detector-specific CCD configurations.
+to represent independent KCWI blue and red exposures and
+detector-specific CCD configurations.
+
+The following diagram illustrates the instrument, detector,
+and CCD configuration hierarchy using example configurations
+from the test dataset.
 
 ```mermaid
 flowchart TD
-    I[instrument] --> D[detector]
-    I --> E[exposure]
-    I --> G[group]
-    I --> T[day_obs]
-    I --> F[physical_filter]
+    I["instrument<br/><b>KCWI</b>"]
 
-    D --> C[ccdcfg]
+    I --> B["detector<br/><b>0 — BLUE</b>"]
+    I --> R["detector<br/><b>1 — RED</b>"]
 
-    E -. implies .-> D
-    E -. implies .-> C
-    E -. implies .-> G
-    E -. implies .-> T
-    E -. implies .-> F
+    B --> B1["ccdcfg<br/><b>2200509</b><br/>Slow readout"]
+    B --> B2["ccdcfg<br/><b>2211000</b><br/>Fast readout"]
 
-    F -. implies .-> B[band]
+    R --> R1["ccdcfg<br/><b>2200101</b><br/>Slow readout"]
+    R --> R2["ccdcfg<br/><b>2210100</b><br/>Fast readout"]
+
+    classDef blue fill:#DFEAF6,stroke:#8CAACB,color:#305C87
+    classDef red fill:#F2DEDE,stroke:#C59B9B,color:#884646
+    classDef config fill:#DFEEE5,stroke:#84B19E,color:#28634F
+
+    class I,B blue
+    class R red
+    class B1,B2,R1,R2 config
 ```
 
-Raw and processed exposure-level datasets are identified by
-their instrument and exposure dimensions. Detector-level
-calibrations can additionally be distinguished by `ccdcfg`.
+| Dimension | Description |
+| --- | --- |
+| `instrument` | Instrument identity |
+| `detector` | Blue or red camera |
+| `ccdcfg` | CCD configuration: binning, readout speed, gain setting, and amplifier mode |
+| `exposure` | Individual observation identifier |
+
+Exposure-level datasets are identified by `instrument` and
+`exposure`. Each exposure determines its associated detector
+and CCD configuration.
+
+Detector-level calibrations can therefore be organized by
+`instrument`, `detector`, and `ccdcfg`.
 
 ### Pipeline Execution
 
@@ -116,25 +123,29 @@ construction, execution, and output persistence.
 
 ```mermaid
 flowchart TD
-    A[PipelineTask definitions] --> D[QuantumGraph builder]
-    B[Pipeline YAML] --> D
-    C[Butler Registry] --> D
+    A[PipelineTask definitions] --> C[QuantumGraph builder]
+    B[Pipeline YAML] --> C
+    R[Butler Registry] --> C
 
-    D --> E[QuantumGraph]
-    E --> F[Pipeline executor]
+    C --> Q[QuantumGraph]
+    Q --> E[Pipeline executor]
 
-    G[Butler Datastore] --> F
+    D[Butler Datastore] --> E
 
-    F --> H[Scientific algorithms]
-    F --> I[Diagnostic visualization]
+    E --> S[Scientific processing]
+    E --> V[Diagnostic visualization]
 
-    H --> J[Processed datasets]
-    I --> K[Diagnostic figures]
-    F --> L[Execution metadata and logs]
+    S --> O[Butler output collection]
+    V --> O
+    E -->|Metadata and logs| O
 
-    J --> M[Butler output collection]
-    K --> M
-    L --> M
+    classDef definition fill:#DFEAF6,stroke:#8CAACB,color:#305C87
+    classDef execution fill:#F4E8D5,stroke:#C4A16C,color:#805C30
+    classDef data fill:#DFEEE5,stroke:#84B19E,color:#28634F
+
+    class A,B definition
+    class C,Q,E,S,V execution
+    class R,D,O data
 ```
 
 ## Quick Start
@@ -152,7 +163,9 @@ python -m pip install -e .
 
 ### Data Ingestion
 
-Initialize a repository and ingest raw KCWI FITS files:
+Place raw KCWI FITS files in `data/raw/`.
+
+Initialize a Butler repository and ingest the data:
 
 ```bash
 python scripts/initialize_repo.py butler_repo_kcwi
@@ -209,6 +222,7 @@ butler = Butler.from_config(
     collections=["KCWI/overscan/v1"],
 )
 
+# Example exposure ID from the test dataset.
 with butler.get(
     "overscan_corrected",
     instrument="KCWI",
