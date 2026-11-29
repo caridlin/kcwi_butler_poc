@@ -1,3 +1,10 @@
 storageClasses:
   KCWIRawFITS:
     pytype: astropy.io.fits.HDUList
+
+  KCWIProcessedFITS:
+    pytype: astropy.io.fits.HDUList
+
+datastore:
+  formatters:
+    KCWIProcessedFITS: kcwi_butler.formatters.KCWIProcessedFormatter

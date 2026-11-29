@@ -12,6 +12,7 @@ requires-python = ">=3.12"
 dependencies = [
     "astropy",
     "numpy",
+    "matplotlib",
     "lsst-daf-butler",
     "lsst-pipe-base",
     "lsst-ctrl-mpexec",

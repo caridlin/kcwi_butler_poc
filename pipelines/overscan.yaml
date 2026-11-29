@@ -1,0 +1,9 @@
+description: KCWI detector overscan subtraction and trimming
+
+tasks:
+  overscan:
+    class: kcwi_butler.tasks.overscan.OverscanTask
+
+    config:
+      blueBuffer: 20
+      redBuffer: 5

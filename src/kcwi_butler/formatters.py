@@ -31,3 +31,18 @@ class KCWIRawFormatter(FormatterV2):
             memmap=False,
             lazy_load_hdus=False,
         )
+
+
+class KCWIProcessedFormatter(KCWIRawFormatter):
+    """Read and write processed KCWI FITS datasets."""
+
+    def to_bytes(self, in_memory_dataset):
+        """Serialize an HDUList to FITS bytes."""
+
+        with BytesIO() as buffer:
+            in_memory_dataset.writeto(
+                buffer,
+                checksum=True,
+            )
+
+            return buffer.getvalue()
