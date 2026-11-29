@@ -20,8 +20,15 @@ Cosmic Web Imager (SCWI).
 Reproduce the initial detector-calibration steps of the KCWI DRP
 using Rubin's middleware:
 
-- [ ] Butler repository initialization
-- [ ] Data model and raw FITS ingestion
+## Initial Scope
+
+- [x] Butler repository initialization
+- [x] Custom KCWI dimension model
+- [x] Metadata translation and registration
+- [x] Installable Python package and command-line tools
+- [x] Custom FITS storage class and formatter
+- [x] Single-file ingestion and integrity validation
+- [ ] Batch raw FITS ingestion
 - [ ] Overscan subtraction and trimming
 - [ ] Master bias generation
 - [ ] Calibration registration and selection

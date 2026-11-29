@@ -1,7 +1,7 @@
-# Local data repositories
+# Local data and Butler repositories
+data/
 butler_repo/
 butler_repo_kcwi/
-data/
 
 # Jupyter
 .ipynb_checkpoints/
@@ -9,11 +9,9 @@ data/
 # Python
 __pycache__/
 *.pyc
-
-# macOS
-.DS_Store
-
-# Python packaging
 *.egg-info/
 build/
 dist/
+
+# macOS
+.DS_Store

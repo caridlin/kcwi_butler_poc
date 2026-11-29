@@ -1,0 +1,3 @@
+storageClasses:
+  KCWIRawFITS:
+    pytype: astropy.io.fits.HDUList
