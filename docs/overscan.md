@@ -3,68 +3,56 @@
 
 [Back to project overview](../README.md)
 
-## Algorithm
+## Physical Motivation
 
-Overscan subtraction removes amplifier-dependent electronic
-offsets from raw CCD images. Detector trimming removes
-overscan and other inactive regions.
+CCD readout introduces an electronic bias offset to the
+recorded pixel values. This offset can vary between
+amplifiers and individual exposures.
+
+Overscan pixels are generated during detector readout
+without collecting photoelectrons, providing an independent
+measurement of the electronic offset in each exposure.
+
+Overscan subtraction is therefore performed as an initial
+detector calibration step, before master bias generation,
+bias subtraction, and subsequent calibrations. It removes
+exposure-dependent electronic offsets, while master bias
+subtraction accounts for residual repeatable spatial bias
+structure.
+
+## Detector Geometry
+
+Each KCWI camera supports multiple amplifier readout
+configurations. In the two-amplifier configurations
+considered here, the raw image contains two active
+image regions and their associated overscan regions.
+
+![Schematic of overscan subtraction and detector trimming](images/overscan_schematic.png)
+
+*Schematic illustration of a two-amplifier detector image
+before and after overscan subtraction and trimming
+(not to scale).*
+
+The active image regions (`DSECn`) and overscan regions
+(`BSECn`) are identified from the FITS headers, allowing
+the same algorithm to accommodate different detector
+geometries.
+
+## Algorithm
 
 For each amplifier:
 
-1. Extract the active image (`DSECn`) and overscan (`BSECn`)
-   regions from the FITS header.
-2. Exclude overscan edge columns using a configurable buffer.
-3. Estimate the electronic offset using the median of the
-   retained overscan pixels.
-4. Subtract the offset from the active image.
-5. Assemble the corrected amplifier regions into a trimmed image.
+1. Extract the active image and overscan regions.
+2. Exclude overscan edge columns affected by systematic
+   readout structures.
+3. Estimate the electronic offset using the median of
+   the retained overscan pixels.
+4. Subtract the estimated offset from the active image.
+5. Assemble the corrected amplifier regions into a
+   trimmed image.
 
-The same algorithm is applied to both KCWI cameras, with
-detector geometry determined from FITS metadata and
-camera-specific overscan buffers defined in the task configuration.
-
-## Implementation
-
-| Module | Responsibility |
-| --- | --- |
-| [`detector.py`](../src/kcwi_butler/detector.py) | Scientific algorithm |
-| [`diagnostics.py`](../src/kcwi_butler/diagnostics.py) | Diagnostic visualization |
-| [`overscan.py`](../src/kcwi_butler/tasks/overscan.py) | PipelineTask implementation |
-| [`overscan.yaml`](../pipelines/overscan.yaml) | Pipeline definition and configuration |
-
-```mermaid
-flowchart TD
-    A["raw<br/>KCWIRawFITS"] --> B
-
-    subgraph Task[OverscanTask]
-        B[Extract amplifier regions]
-        C[Estimate overscan offsets]
-        D[Subtract offsets and trim]
-        E[Generate diagnostics]
-
-        B --> C --> D --> E
-    end
-
-    D --> F["overscan_corrected<br/>KCWIProcessedFITS"]
-    E --> G["overscan_diagnostic<br/>Plot"]
-
-    F --> H[Butler output collection]
-    G --> H
-
-    classDef data fill:#DFEAF6,stroke:#8CAACB,color:#305C87
-    classDef task fill:#F4E8D5,stroke:#C4A16C,color:#805C30
-    classDef output fill:#DFEEE5,stroke:#84B19E,color:#28634F
-
-    class A data
-    class B,C,D,E task
-    class F,G,H output
-```
-
-The task operates on the `instrument` and `exposure`
-dimensions, producing a corrected FITS image and a
-diagnostic figure per exposure. Butler manages both
-products, together with task configurations, metadata,
-and execution logs.
+Camera-specific overscan buffers are configurable through
+the pipeline YAML file.
 
 ## Diagnostic Results
 
@@ -72,44 +60,68 @@ The task was successfully executed on all bias exposures
 from one night of KCWI observations, including both
 blue and red cameras.
 
-The following figures were generated during pipeline
-execution and retrieved directly from Butler.
-
-Each figure shows the raw image, corrected and trimmed
-image, residual overscan column profiles, and residual
-row profiles. Shaded regions indicate excluded overscan
-edge columns.
+The following diagnostic figures were automatically
+generated during pipeline execution and retrieved
+from the Butler Datastore.
 
 ### KCWI Blue Channel
 
 ![KCWI blue overscan diagnostic](images/overscan_blue.png)
 
-Amplifier-specific overscan subtraction removes the dominant
-electronic offset discontinuity. Systematic structures near
-the overscan edges motivate the exclusion of edge columns
-from the offset estimation.
+The raw blue detector image exhibits a substantial
+electronic offset difference between its two amplifiers.
+Amplifier-specific overscan subtraction removes the
+dominant discontinuity.
+
+The overscan column profiles reveal systematic structures
+near the edges, motivating their exclusion from the
+offset estimation.
 
 ### KCWI Red Channel
 
 ![KCWI red overscan diagnostic](images/overscan_red.png)
 
-The red detector exhibits smaller amplifier-dependent offsets
-but also shows anomalous overscan edge columns.
+The red detector exhibits a smaller difference between
+amplifier offsets, but anomalous overscan edge columns
+are also present.
 
-Both cameras are processed using the same PipelineTask,
-with camera-specific configuration parameters.
+Both cameras are processed using the same algorithm,
+with camera-specific detector geometry and configuration.
 
-## Current Limitations
+## Quality Assurance
 
-The current implementation supports two horizontally arranged
-amplifiers, scalar overscan offsets, and simplified detector
-assembly in raw-image order.
+Each diagnostic figure provides four complementary checks:
 
-Full detector orientation, four-amplifier configurations,
-and numerical validation against the official KCWI DRP
-remain to be addressed.
+| Panel | What to check |
+| --- | --- |
+| Raw image | Amplifier discontinuities and correct identification of overscan regions |
+| Corrected image | Removal of dominant amplifier offsets and correct detector trimming |
+| Overscan column profiles | Edge artifacts and stability across retained overscan columns |
+| Overscan row profiles | Row-dependent variations and residual structures not captured by a scalar offset |
 
-The diagnostic figures provide qualitative validation;
-the raw and corrected images use independent display stretches.
+Shaded regions indicate overscan columns excluded from
+the offset estimation.
+
+Systematic trends in the residual profiles may indicate
+that a scalar overscan correction is insufficient.
+
+The raw and corrected images use independent display
+stretches; visual inspection alone does not establish
+numerical accuracy.
+
+## Implementation and Limitations
+
+- [Scientific algorithm](../src/kcwi_butler/detector.py)
+- [Diagnostic visualization](../src/kcwi_butler/diagnostics.py)
+- [PipelineTask](../src/kcwi_butler/tasks/overscan.py)
+- [Pipeline configuration](../pipelines/overscan.yaml)
+
+The current implementation supports two horizontally
+arranged amplifiers, scalar overscan offsets, and simplified
+detector assembly in raw-image order.
+
+Full physical detector orientation, four-amplifier
+configurations, and numerical validation against the
+official KCWI DRP remain to be addressed.
 
 [Back to project overview](../README.md)
