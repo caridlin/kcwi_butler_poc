@@ -11,6 +11,15 @@ Inspired by the SPHEREx Butler proof of concept, this project
 explores Rubin's pipeline middleware for spectroscopic data reduction,
 using the KCWI DRP as a reference.
 
+The project investigates three architectural advantages:
+
+- Standardized dataset registration, storage, and retrieval,
+  independent of physical file locations.
+- Declarative pipeline definitions and automatic resolution
+  of computational dependencies.
+- Separation of scientific algorithms from execution and storage
+  infrastructure, facilitating parallel and distributed processing.
+
 The goal is to gain practical experience with Rubin's framework
 and inform future pipeline development for the Stratospheric
 Cosmic Web Imager (SCWI).
@@ -29,7 +38,8 @@ Cosmic Web Imager (SCWI).
 
 ### Pipeline Execution
 
-- [x] Overscan subtraction and trimming (two-amplifier configurations)
+- [x] [Overscan subtraction and trimming](docs/overscan.md)
+      (two-amplifier configurations)
 - [x] PipelineTask connections and configuration
 - [x] Diagnostic figure generation
 - [x] Declarative pipeline definition
@@ -41,12 +51,21 @@ Cosmic Web Imager (SCWI).
 - [ ] Multi-task pipeline execution
 - [ ] Numerical validation against the KCWI DRP
 
+The data management infrastructure has been tested on one
+night of KCWI observations (103 raw exposures).
+The initial overscan PipelineTask has been successfully
+executed on all 14 bias exposures from both cameras.
+
+See [Overscan Processing and Diagnostic Results](docs/overscan.md)
+for scientific implementation details and example outputs.
+
 ## Architecture
 
 ### Data Management
 
 The Butler repository separates metadata management (Registry)
-from physical data storage (Datastore).
+from physical data storage (Datastore), providing a uniform
+interface for dataset access.
 
 ```mermaid
 flowchart TD
@@ -71,10 +90,6 @@ flowchart TD
 The custom dimension universe extends Rubin's default data model
 to represent independent KCWI blue and red exposures and
 detector-specific CCD configurations.
-
-The following diagram illustrates the instrument, detector,
-and CCD configuration hierarchy using example configurations
-from the test dataset.
 
 ```mermaid
 flowchart TD
@@ -111,6 +126,8 @@ and CCD configuration.
 
 Detector-level calibrations can therefore be organized by
 `instrument`, `detector`, and `ccdcfg`.
+
+The configurations shown above are examples from the test dataset.
 
 ### Pipeline Execution
 
@@ -252,6 +269,9 @@ kcwi_butler_poc/
 ├── pipelines/        # Declarative pipeline definitions
 ├── scripts/          # Command-line utilities
 ├── notebooks/        # Exploration and validation
+├── docs/             # Scientific processing documentation
+│   ├── overscan.md
+│   └── images/
 ├── environment.yml
 ├── pyproject.toml
 └── README.md
@@ -266,6 +286,9 @@ The current implementation focuses on middleware integration
 rather than complete scientific equivalence with the KCWI DRP.
 Detector processing currently supports two horizontally arranged
 amplifiers and simplified detector assembly.
+
+Parallel and distributed execution, cloud-backed storage,
+and automatic calibration selection remain to be demonstrated.
 
 ## Related Projects
 
